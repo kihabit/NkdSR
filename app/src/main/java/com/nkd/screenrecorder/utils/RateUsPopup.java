@@ -30,8 +30,6 @@ import android.widget.Toast;
 
 import com.nkd.screenrecorder.R;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -40,18 +38,23 @@ import java.util.Locale;
 
 public class RateUsPopup {
 
+    private static final String PLAY_URL =
+            "https://play.google.com/store/apps/details?id=com.nkd.screenrecorder&hl=en_IN";
+
     public static View.OnClickListener showRateDialog(Context context) {
-        // Inflate custom layout
-        LayoutInflater inflater = LayoutInflater.from(context);
-        View rateView = inflater.inflate(R.layout.dialog_rate_us, null);
+        showRateDialog(context, false);
+        return null;
+    }
+
+    // secondTime = true: gift popup ke baad dobara khula popup
+    private static void showRateDialog(Context context, boolean secondTime) {
+        View rateView = LayoutInflater.from(context).inflate(R.layout.dialog_rate_us, null);
 
         RatingBar ratingBar = rateView.findViewById(R.id.ratingBar);
         TextView rateTitle = rateView.findViewById(R.id.rateTitle);
         Button submitButton = rateView.findViewById(R.id.submit_button);
-        //ImageView closeButton = rateView.findViewById(R.id.close_button);
 
-        // Set the RatingBar change listener
-        ratingBar.setOnRatingBarChangeListener((ratingBar1, rating, fromUser) -> {
+        ratingBar.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
             if (rating == 5) {
                 submitButton.setText(R.string.rate_on_play_store);
                 rateTitle.setText(R.string.rate_title_5_star);
@@ -65,106 +68,90 @@ public class RateUsPopup {
                 .setView(rateView)
                 .create();
 
-        // Close button listener (cross button)
-        //closeButton.setOnClickListener(v -> dialog.dismiss());
-
-        // Set the behavior for the submit button
         submitButton.setOnClickListener(v -> {
-
             int rating = (int) ratingBar.getRating();
-            DBHelper dbHelper = new DBHelper(context.getApplicationContext());
-
-            // Check if rating exists
-            if (!dbHelper.isRatingExists()) {
-                // Save rating
-                dbHelper.insertRating((int) rating); // Example rating
-
-            } else {
-                int ExitingRating = dbHelper.getRating();
-                // Do something with the saved rating
-                if(ExitingRating < 5) {
-                    dbHelper.updateRating(rating);
-
-                }
-            }
             if (rating == 0) {
                 Toast.makeText(context, R.string.rate_select_rating, Toast.LENGTH_SHORT).show();
                 return;
             }
 
+            DBHelper dbHelper = new DBHelper(context.getApplicationContext());
+            if (!dbHelper.isRatingExists()) {
+                dbHelper.insertRating(rating);
+            } else if (dbHelper.getRating() < 5) {
+                dbHelper.updateRating(rating);
+            }
+
+            dialog.dismiss();
+
             if (rating == 5) {
-                // Change Submit button text to "Rate on Play Store" if rating is 5
-
-
-                // Redirect to Play Store if rating is 5
-                submitButton.setOnClickListener(v1 -> {
-                    try {
-                        context.startActivity(new Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://play.google.com/store/apps/details?id=com.nkd.screenrecorder&hl=en_IN")));
-                        dialog.dismiss();
-                    } catch (ActivityNotFoundException e) {
-                        Toast.makeText(context, R.string.play_store_unavailable, Toast.LENGTH_SHORT).show();
-                        dialog.dismiss();
-                    }
-                });
-
+                openPlayStore(context);
+            } else if (!secondTime && rating == 4) {
+                showGiftDialog(context);              // gift popup sirf pehli baar
             } else {
-                // Handle feedback dialog for ratings less than 5
-                showFeedbackDialog(context);
-                dialog.dismiss();
+                showFeedbackDialog(context, rating);  // baaki sab par feedback
             }
         });
 
-        dialog.setOnCancelListener(d -> {
-            DBHelper db = new DBHelper(context.getApplicationContext());
-            if (!db.isRatingExists()) {
-                db.insertRating(0); // 0 = ignored
-            }
-            if (context instanceof Activity) {
-                try {
-                    java.lang.reflect.Field field =
-                            context.getClass().getField("rateDialogIgnored");
-                    field.set(context, true);
-
-                    java.lang.reflect.Field countField =
-                            context.getClass().getField("globalClickCount");
-                    countField.set(context, 0);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        });
-
+        dialog.setOnCancelListener(d -> onIgnored(context));
         dialog.show();
-        return null;
+    }
+
+    private static void onIgnored(Context context) {
+        DBHelper db = new DBHelper(context.getApplicationContext());
+        if (!db.isRatingExists()) {
+            db.insertRating(0); // 0 = ignored
+        }
+        if (context instanceof Activity) {
+            try {
+                context.getClass().getField("rateDialogIgnored").set(context, true);
+                context.getClass().getField("globalClickCount").set(context, 0);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private static void openPlayStore(Context context) {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_URL)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(context, R.string.play_store_unavailable, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void showGiftDialog(Context context) {
+        new AlertDialog.Builder(context)
+                .setTitle(R.string.rate_gift_title)
+                .setMessage(R.string.rate_gift_message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.rate_gift_ok, (d, w) -> {
+                    d.dismiss();
+                    showRateDialog(context, true);    // star popup dobara
+                })
+                .show();
     }
 
     private static boolean isInternetAvailable(Context context) {
         ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm != null) {
-            NetworkInfo activeNetwork = cm.getActiveNetworkInfo();
-            return activeNetwork != null && activeNetwork.isConnected();
-        }
-        return false;
+        if (cm == null) return false;
+        NetworkInfo network = cm.getActiveNetworkInfo();
+        return network != null && network.isConnected();
     }
 
-    private static void showFeedbackDialog(Context context) {
+    private static void showFeedbackDialog(Context context, int rating) {
         final int MAX_CHAR = 200;
 
-        // Main layout
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(50, 20, 50, 20);
 
-        // Input layout with EditText + Mic
         LinearLayout inputLayout = new LinearLayout(context);
         inputLayout.setOrientation(LinearLayout.HORIZONTAL);
         inputLayout.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // EditText for feedback
         final EditText input = new EditText(context);
         input.setHint(R.string.feedback_hint);
         input.setMinLines(3);
@@ -174,7 +161,6 @@ public class RateUsPopup {
         input.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_CHAR)});
 
-        // Mic button
         final ImageView micButton = new ImageView(context);
         micButton.setImageResource(R.drawable.ic_mic_idle);
         micButton.setPadding(16, 16, 16, 16);
@@ -183,24 +169,19 @@ public class RateUsPopup {
         inputLayout.addView(input);
         inputLayout.addView(micButton);
 
-        // Character counter
         final TextView counter = new TextView(context);
         counter.setText(context.getString(R.string.feedback_counter, 0, MAX_CHAR));
         counter.setPadding(0, 10, 0, 0);
 
-        // Mic status message
         final TextView micStatus = new TextView(context);
-        micStatus.setText("");
         micStatus.setTextColor(Color.GRAY);
-        micStatus.setPadding(0, 10, 0, 0);
         micStatus.setTextSize(14);
+        micStatus.setPadding(0, 10, 0, 0);
 
-        // Add views
         layout.addView(inputLayout);
         layout.addView(counter);
         layout.addView(micStatus);
 
-        // Text counter
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -209,7 +190,6 @@ public class RateUsPopup {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        // Build dialog
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(R.string.feedback_title)
                 .setView(layout)
@@ -218,114 +198,116 @@ public class RateUsPopup {
 
         dialog.setOnShowListener(d -> {
             Button submitButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (submitButton != null) {
-                submitButton.setOnClickListener(v -> {
-                    String feedback = input.getText().toString().trim();
-                    if (!feedback.isEmpty()) {
-                        if (isInternetAvailable(context)) {
-                            new Thread(() -> {
-                                try {
-                                    String name = "Screen recorder";
-                                    String encodedFeedback = URLEncoder.encode(feedback, "UTF-8");
-                                    String urlString = "https://xappforge.com/appapi/bvr_api.php?name="
-                                            + URLEncoder.encode(name, "UTF-8")
-                                            + "&feedback=" + encodedFeedback;
-
-                                    URL url = new URL(urlString);
-                                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                                    conn.setRequestMethod("GET");
-                                    conn.setConnectTimeout(5000);
-                                    conn.setReadTimeout(5000);
-
-                                    int responseCode = conn.getResponseCode();
-
-                                    if (responseCode == HttpURLConnection.HTTP_OK) {
-                                        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                                        StringBuilder response = new StringBuilder();
-                                        String inputLine;
-                                        while ((inputLine = in.readLine()) != null) {
-                                            response.append(inputLine);
-                                        }
-                                        in.close();
-                                        ((Activity) context).runOnUiThread(() -> {
-                                            Toast.makeText(context, R.string.feedback_thanks, Toast.LENGTH_SHORT).show();
-                                            dialog.dismiss();
-                                        });
-                                    } else {
-                                        ((Activity) context).runOnUiThread(() -> {
-                                            Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show();
-                                        });
-                                    }
-
-                                    conn.disconnect();
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                    ((Activity) context).runOnUiThread(() -> {
-                                        Toast.makeText(context, R.string.feedback_thanks, Toast.LENGTH_SHORT).show();
-                                        dialog.dismiss();
-                                    });
-                                }
-                            }).start();
-                        } else {
-                            Toast.makeText(context, R.string.feedback_thanks, Toast.LENGTH_SHORT).show();
-                            dialog.dismiss();
-                        }
+            submitButton.setOnClickListener(v -> {
+                String feedback = input.getText().toString().trim();
+                if (feedback.isEmpty()) {
+                    input.setError(context.getString(R.string.feedback_empty));
+                    return;
+                }
+                if (!isInternetAvailable(context)) {
+                    Toast.makeText(context, R.string.rate_no_internet, Toast.LENGTH_LONG).show();
+                    return;   // dialog khula rahega, text safe
+                }
+                submitButton.setEnabled(false);
+                sendFeedback(context, feedback, rating, success -> {
+                    if (success) {
+                        Toast.makeText(context, R.string.feedback_thanks, Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
                     } else {
-                        input.setError(context.getString(R.string.feedback_empty));
+                        Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show();
+                        submitButton.setEnabled(true);
                     }
                 });
-            }
-        });
-
-        // Setup speech recognizer
-        SpeechRecognizer speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context);
-        Intent speechIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag()); // app language, as a tag string
-
-        micButton.setOnClickListener(v -> {
-            // Check mic permission (needs to be Activity context)
-
-            micButton.setImageResource(R.drawable.ic_mic_active);
-            micStatus.setText(R.string.mic_listening);
-
-            speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {}
-                @Override public void onBeginningOfSpeech() {}
-
-                @Override public void onRmsChanged(float rmsdB) {}
-                @Override public void onBufferReceived(byte[] buffer) {}
-
-                @Override public void onEndOfSpeech() {
-                    micButton.setImageResource(R.drawable.ic_mic_idle);
-                    micStatus.setText(R.string.mic_processing);
-                }
-
-                @Override public void onError(int error) {
-                    micButton.setImageResource(R.drawable.ic_mic_idle);
-                    micStatus.setText(R.string.mic_error);
-                }
-
-                @Override
-                public void onResults(Bundle results) {
-                    ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null && !matches.isEmpty()) {
-                        String spokenText = matches.get(0);
-                        input.setText(spokenText);
-                        input.setSelection(spokenText.length());
-                        micStatus.setText(R.string.mic_recognized);
-                    }
-                    micButton.setImageResource(R.drawable.ic_mic_idle);
-                }
-
-                @Override public void onPartialResults(Bundle partialResults) {}
-                @Override public void onEvent(int eventType, Bundle params) {}
             });
-
-            speechRecognizer.startListening(speechIntent);
         });
 
+        final SpeechRecognizer recognizer = SpeechRecognizer.isRecognitionAvailable(context)
+                ? SpeechRecognizer.createSpeechRecognizer(context) : null;
+
+        if (recognizer == null) {
+            micButton.setVisibility(View.GONE);
+        } else {
+            Intent speechIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
+
+            micButton.setOnClickListener(v -> {
+                micButton.setImageResource(R.drawable.ic_mic_active);
+                micStatus.setText(R.string.mic_listening);
+
+                recognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle params) {}
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+
+                    @Override public void onEndOfSpeech() {
+                        micButton.setImageResource(R.drawable.ic_mic_idle);
+                        micStatus.setText(R.string.mic_processing);
+                    }
+
+                    @Override public void onError(int error) {
+                        micButton.setImageResource(R.drawable.ic_mic_idle);
+                        micStatus.setText(R.string.mic_error);
+                    }
+
+                    @Override public void onResults(Bundle results) {
+                        ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) {
+                            input.setText(matches.get(0));
+                            input.setSelection(input.getText().length());
+                            micStatus.setText(R.string.mic_recognized);
+                        }
+                        micButton.setImageResource(R.drawable.ic_mic_idle);
+                    }
+
+                    @Override public void onPartialResults(Bundle partialResults) {}
+                    @Override public void onEvent(int eventType, Bundle params) {}
+                });
+
+                recognizer.startListening(speechIntent);
+            });
+        }
+
+        dialog.setOnDismissListener(d -> {
+            if (recognizer != null) recognizer.destroy();
+        });
         dialog.show();
     }
 
+    private interface Callback {
+        void onDone(boolean success);
+    }
+
+    private static void sendFeedback(Context context, String feedback, int rating, Callback callback) {
+        new Thread(() -> {
+            boolean ok = false;
+            HttpURLConnection conn = null;
+            try {
+                String urlString = "https://xappforge.com/appapi/bvr_api.php?name="
+                        + URLEncoder.encode("Screen recorder", "UTF-8")
+                        + "&feedback=" + URLEncoder.encode(feedback, "UTF-8")
+                        + "&rating=" + rating;
+                conn = (HttpURLConnection) new URL(urlString).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+                ok = conn.getResponseCode() == HttpURLConnection.HTTP_OK;
+            } catch (Exception e) {
+                e.printStackTrace();
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+
+            final boolean success = ok;
+            if (context instanceof Activity) {
+                Activity activity = (Activity) context;
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        callback.onDone(success);
+                    }
+                });
+            }
+        }).start();
+    }
 }

@@ -395,4 +395,8 @@
     <string name="settings_section_floating_controls">Плавающие элементы</string>
     <string name="settings_section_about">О приложении</string>
     <string name="countdown_seconds_short">%d с</string>
+    <string name="rate_gift_title">🎁 Особый подарок</string>
+    <string name="rate_gift_message">У вас щедрое сердце! 💖\n\nПожалуйста, поставьте нам 5 звёзд ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">ОК</string>
+    <string name="rate_no_internet">Нет подключения к интернету. Повторите попытку позже.</string>
 </resources>

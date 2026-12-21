@@ -808,4 +808,8 @@
     <string name="audio_quality_excellent">शानदार</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 एक खास तोहफ़ा</string>
+    <string name="rate_gift_message">आप बड़े दिल वाले यूज़र हैं! 💖\n\nकृपया हमें 5 स्टार दें ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">ठीक है</string>
+    <string name="rate_no_internet">इंटरनेट नहीं है। कृपया बाद में फिर कोशिश करें।</string>
 </resources>

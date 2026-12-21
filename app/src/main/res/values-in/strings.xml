@@ -398,4 +398,8 @@
     <string name="audio_quality_excellent">Sempurna</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 Hadiah Spesial</string>
+    <string name="rate_gift_message">Anda pengguna yang murah hati! 💖\n\nMohon beri kami 5 bintang ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">OK</string>
+    <string name="rate_no_internet">Tidak ada internet. Silakan coba lagi nanti.</string>
 </resources>

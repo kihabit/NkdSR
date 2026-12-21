@@ -400,5 +400,9 @@
     <string name="audio_quality_excellent">Excelente</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 Um presente especial</string>
+    <string name="rate_gift_message">Você é um usuário de grande coração! 💖\n\nPor favor, dê-nos 5 estrelas ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">OK</string>
+    <string name="rate_no_internet">Sem internet. Tente novamente mais tarde.</string>
 </resources>
 

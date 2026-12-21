@@ -801,4 +801,8 @@
     <string name="audio_quality_excellent">Excellent</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 A Special Gift</string>
+    <string name="rate_gift_message">You are a rich-hearted user! 💖\n\nPlease give us a 5-star ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">OK</string>
+    <string name="rate_no_internet">No internet. Please try again later.</string>
 </resources>

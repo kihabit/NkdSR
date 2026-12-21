@@ -789,4 +789,8 @@
     <string name="audio_quality_excellent">Excellente</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 Un cadeau spécial</string>
+    <string name="rate_gift_message">Vous avez un grand cœur ! 💖\n\nDonnez-nous 5 étoiles, s’il vous plaît ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">OK</string>
+    <string name="rate_no_internet">Pas de connexion Internet. Veuillez réessayer plus tard.</string>
 </resources>

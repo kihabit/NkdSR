@@ -402,4 +402,8 @@
     <string name="audio_quality_excellent">ممتازة</string>
     <string name="audio_kbps_value">%1$d kbps</string>
     <string name="audio_chip_format">%1$s ▾</string>
+    <string name="rate_gift_title">🎁 هدية خاصة</string>
+    <string name="rate_gift_message">أنت مستخدم كريم القلب! 💖\n\nمن فضلك امنحنا 5 نجوم ⭐⭐⭐⭐⭐</string>
+    <string name="rate_gift_ok">حسنًا</string>
+    <string name="rate_no_internet">لا يوجد اتصال بالإنترنت. يرجى المحاولة لاحقًا.</string>
 </resources>
