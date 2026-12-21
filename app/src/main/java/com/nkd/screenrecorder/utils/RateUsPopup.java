@@ -227,7 +227,7 @@ public class RateUsPopup {
                                 try {
                                     String name = "Screen recorder";
                                     String encodedFeedback = URLEncoder.encode(feedback, "UTF-8");
-                                    String urlString = "https://multiappstudio.com/appapi/bvr_api.php?name="
+                                    String urlString = "https://xappforge.com/appapi/bvr_api.php?name="
                                             + URLEncoder.encode(name, "UTF-8")
                                             + "&feedback=" + encodedFeedback;
 
