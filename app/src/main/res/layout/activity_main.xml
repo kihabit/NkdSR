@@ -19,7 +19,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:logo="@drawable/ic_launcherrr"
+            app:logo="@drawable/ic_toolbar_logo"
+            app:titleMarginStart="10dp"
             app:title="@string/screen_recorder_title" />
     </com.google.android.material.appbar.AppBarLayout>
 
